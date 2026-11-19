@@ -341,8 +341,15 @@ def obrigado(request, pk):
     total = request.user.total_avaliacoes()
     # Bloco de anúncio "de vez em quando": 1 a cada N avaliações (RN06.3).
     mostrar_anuncio = info["n"] > 0 and total % CFG["ANUNCIO_A_CADA_AVALIACOES"] == 1
-    # Resultado novo dos 5 perfis: o navegador mostra só o do perfil guardado nele
-    resultado = {res.perfil.codigo: CSS[res.classificacao] for res in r.resultados.select_related("perfil")}
+    # Resultado novo dos 5 perfis: o navegador mostra só o do perfil guardado nele.
+    # Com "falta informação", vão junto os itens do perfil que ainda não têm resposta (para o botão "Responder agora").
+    situacoes = list(r.situacoes.select_related("item"))
+    itens = {s.item.codigo: s.item for s in situacoes}
+    resultado = {}
+    for perfil, (classe, cods) in regras.resultados_com_motivo(situacoes, regras.matriz_pesos()).items():
+        falta = classe == Classificacao.FALTA_INFORMACAO
+        resultado[perfil] = {"css": CSS[classe], "n": len(cods) if falta else 0,
+                             "falta": nomes_itens(cods, itens, limite=10) if falta else ""}
     return render(request, "core/obrigado.html", {"r": r, "info": info, "total": total, "resultado": resultado,
                                                   "mostrar_anuncio": mostrar_anuncio,
                                                   "anuncios_obrigado": list(Anuncio.ativos()) if mostrar_anuncio else []})

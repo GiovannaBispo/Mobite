@@ -49,6 +49,9 @@ function montarFila() {
   fila.forEach(f => form.insertBefore(f, $(".foto-campo", form))); // na ordem da fila: as que bloqueiam primeiro
 }
 
+// Página própria de avaliar (botão "Responder agora" do Obrigado, ou volta do login): a fila também segue o perfil
+if ($(".pagina-aval")) montarFila();
+
 /* ===== 3. Janela de avaliação (dialog da Giovanna) ===== */
 const dlg = $("#dlg");
 $("#abrir-aval")?.addEventListener("click", e => {

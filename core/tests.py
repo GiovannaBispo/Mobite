@@ -662,4 +662,16 @@ class TelasDeContaTest(TestCase):
         self.client.force_login(conta())
         resp = self.client.post(reverse("avaliar", args=[r.pk]), {"r_E2": "SIM"}, follow=True)
         self.assertContains(resp, 'id="resultado-obrigado"')
-        self.assertContains(resp, '"cadeira": "nd"')
+        self.assertEqual(resp.context["resultado"]["cadeira"]["css"], "nd")
+
+    def test_obrigado_diz_o_que_ainda_falta(self):
+        # Caso do Subway: 5 respostas não bastam para cadeira de rodas (8 itens contam); o Obrigado diz quais faltam
+        r = Restaurante.objects.create(nome="Lanchonete", latitude=-23.56, longitude=-46.65)
+        self.client.force_login(conta())
+        dados = {f"r_{c}": "SIM" for c in ("E1", "E2", "I3", "C3", "I1")}
+        resp = self.client.post(reverse("avaliar", args=[r.pk]), dados, follow=True)
+        cadeira = resp.context["resultado"]["cadeira"]
+        self.assertEqual((cadeira["css"], cadeira["n"]), ("nd", 3))
+        self.assertEqual(cadeira["falta"], "mesa que encaixa, banheiro acessível, banheiro sem escada")
+        self.assertEqual(resp.context["resultado"]["carrinho"]["n"], 0)  # carrinho já tem resultado
+        self.assertContains(resp, f'id="responder-agora" href="{reverse("avaliar", args=[r.pk])}"')
