@@ -51,7 +51,27 @@ class MoBiteAdminSite(admin.AdminSite):
 
     def get_urls(self):
         return [path("demonstracao/", self.admin_view(self.alternar_demonstracao), name="alternar_demonstracao"),
+                path("demonstracao/trazer/", self.admin_view(self.trazer_demonstracao), name="trazer_demonstracao"),
                 *super().get_urls()]
+
+    @staticmethod
+    @require_POST
+    def trazer_demonstracao(request):
+        """Botão "Trazer para perto de mim": os fictícios ficam em volta de quem está com o aparelho (feira, banca)."""
+        from .models import Restaurante
+        if not request.user.has_perm("core.change_restaurante"):
+            messages.error(request, "Só a Equipe MoBite pode mudar isso.")
+            return redirect("admin:index")
+        try:
+            lat, lon = float(request.POST["lat"]), float(request.POST["lon"])
+            if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+                raise ValueError
+        except (KeyError, ValueError):
+            messages.error(request, "Não recebemos a localização do aparelho. Permita a localização e tente de novo.")
+            return redirect("admin:index")
+        n = Restaurante.trazer_demonstracao(lat, lon)
+        messages.success(request, f"Pronto: os {n} restaurantes fictícios agora ficam em volta de você, a até 300 m.")
+        return redirect("admin:index")
 
     @staticmethod
     @require_POST

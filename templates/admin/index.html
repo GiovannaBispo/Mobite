@@ -15,16 +15,35 @@
   </div>
 </div>
 {% if fila.n_demo %}
-<form class="chave-demo{% if fila.config.mostrar_demonstracao %} ligada{% endif %}" method="post" action="{% url 'admin:alternar_demonstracao' %}">{% csrf_token %}
+<div class="chave-demo{% if fila.config.mostrar_demonstracao %} ligada{% endif %}">
   <div>
     <h2>Restaurantes fictícios</h2>
     <p>{% if fila.config.mostrar_demonstracao %}<b>Aparecendo no app.</b>{% else %}<b>Escondidos do público.</b>{% endif %}
       São {{ fila.n_demo }} restaurante{{ fila.n_demo|pluralize }} de demonstração. Os anúncios continuam aparecendo.
       {% if fila.config.mostrar_demonstracao %}Esconda quando os restaurantes reais já tiverem visita do Concierge.{% else %}Eles continuam guardados, e a equipe ainda abre cada um pelo painel.{% endif %}
-      {% if fila.config.alterado_em %}<br><span class="quando">Última mudança: {{ fila.config.alterado_em|date:"d/m/Y H:i" }}{% if fila.config.alterado_por %}, por {{ fila.config.alterado_por }}{% endif %}.</span>{% endif %}</p>
+      {% if fila.config.alterado_em %}<br><span class="quando">Última mudança: {{ fila.config.alterado_em|date:"d/m/Y H:i" }}{% if fila.config.alterado_por %}, por {{ fila.config.alterado_por }}{% endif %}.</span>{% endif %}
+      <br>Vai apresentar em outro lugar? "Trazer para perto de mim" espalha os fictícios em volta de você, a até 300 m.</p>
   </div>
-  <button type="submit" class="button">{% if fila.config.mostrar_demonstracao %}Esconder do público{% else %}Mostrar no app{% endif %}</button>
-</form>
+  <div class="acoes-demo">
+    <form method="post" action="{% url 'admin:alternar_demonstracao' %}">{% csrf_token %}
+      <button type="submit" class="button">{% if fila.config.mostrar_demonstracao %}Esconder do público{% else %}Mostrar no app{% endif %}</button></form>
+    <form method="post" action="{% url 'admin:trazer_demonstracao' %}" id="form-trazer-demo">{% csrf_token %}
+      <input type="hidden" name="lat"><input type="hidden" name="lon">
+      <button type="submit" class="button">Trazer para perto de mim</button></form>
+  </div>
+</div>
+<script>
+/* Pega a localização do aparelho só para este envio (não fica guardada) */
+document.getElementById("form-trazer-demo").addEventListener("submit", e => {
+  const f = e.target; if (f.lat.value) return;
+  e.preventDefault();
+  if (!navigator.geolocation) return alert("Este navegador não informa a localização.");
+  const b = f.querySelector("button"); b.disabled = true; b.textContent = "Pegando a localização…";
+  navigator.geolocation.getCurrentPosition(p => { f.lat.value = p.coords.latitude; f.lon.value = p.coords.longitude; window.Carregando?.mostrar(); f.submit() },
+    () => { b.disabled = false; b.textContent = "Trazer para perto de mim"; alert("Permita a localização para trazer os restaurantes para cá.") },
+    { enableHighAccuracy: true, timeout: 20000 });
+});
+</script>
 {% endif %}
 {{ block.super }}
 {% endblock %}

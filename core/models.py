@@ -339,6 +339,30 @@ class Restaurante(models.Model):
     def distancia_metros(self, lat, lon):
         return distancia_metros(self.latitude, self.longitude, lat, lon)
 
+    @classmethod
+    def trazer_demonstracao(cls, lat, lon, raio=300, minimo=60):
+        """Ferramenta da equipe: leva os restaurantes DE DEMONSTRAÇÃO para perto de (lat, lon), para apresentar
+        em outro lugar (feira, banca). Mantém a direção de cada um em relação aos outros e encolhe as distâncias
+        para caber num raio de `raio` metros, sem ninguém a menos de `minimo` metros. Restaurante real não muda."""
+        demos = list(cls.objects.filter(demonstracao=True).order_by("pk"))
+        if not demos:
+            return 0
+        m_lat = 111_320                                   # metros por grau de latitude
+        clat = sum(r.latitude for r in demos) / len(demos)
+        clon = sum(r.longitude for r in demos) / len(demos)
+        m_lon = m_lat * math.cos(math.radians(clat))
+        pos = [((r.longitude - clon) * m_lon, (r.latitude - clat) * m_lat) for r in demos]  # (leste, norte) em metros
+        maior = max(math.hypot(x, y) for x, y in pos)
+        for i, (r, (x, y)) in enumerate(zip(demos, pos)):
+            if maior < 30:                                # empilhados (ex.: trazidos um a um): espalha em círculo
+                ang, dist = 2 * math.pi * i / len(demos), (minimo + raio) / 2
+            else:
+                ang, dist = math.atan2(y, x), max(minimo, math.hypot(x, y) * min(1, raio / maior))
+            r.latitude = lat + dist * math.sin(ang) / m_lat
+            r.longitude = lon + dist * math.cos(ang) / (m_lat * math.cos(math.radians(lat)))
+        cls.objects.bulk_update(demos, ["latitude", "longitude"])
+        return len(demos)
+
 
 def distancia_metros(lat1, lon1, lat2, lon2):
     """Distância em metros pela fórmula de haversine."""

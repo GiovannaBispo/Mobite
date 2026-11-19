@@ -489,6 +489,30 @@ class ChaveDemonstracaoTest(TestCase):
         self.client.post(self.url)
         self.assertTrue(ConfiguracaoSite.atual().mostrar_demonstracao)
 
+    def test_trazer_os_ficticios_para_perto(self):
+        # Na feira, no campus Taguá: os fictícios estavam na Paulista, a uns 2 km
+        Restaurante.objects.filter(pk=self.demo.pk).update(latitude=-23.5614, longitude=-46.6559)
+        outros = [Restaurante.objects.create(nome=f"Demo {i}", latitude=lat, longitude=lon, demonstracao=True)
+                  for i, (lat, lon) in enumerate([(-23.5480, -46.6600), (-23.5700, -46.6450), (-23.5600, -46.6420)])]
+        real = (self.real.latitude, self.real.longitude)
+        campus = (-23.5612, -46.6366)
+        self.client.force_login(self.equipe)
+        self.assertContains(self.client.get(reverse("admin:index")), "Trazer para perto de mim")
+        url = reverse("admin:trazer_demonstracao")
+        self.assertRedirects(self.client.post(url, {"lat": campus[0], "lon": campus[1]}), reverse("admin:index"))
+        pontos = set()
+        for r in Restaurante.objects.filter(pk__in=[self.demo.pk] + [o.pk for o in outros]):
+            self.assertTrue(55 <= r.distancia_metros(*campus) <= 305, (r.nome, r.distancia_metros(*campus)))
+            pontos.add((round(r.latitude, 5), round(r.longitude, 5)))
+        self.assertEqual(len(pontos), 4)                                         # ninguém em cima do outro
+        self.real.refresh_from_db()
+        self.assertEqual((self.real.latitude, self.real.longitude), real)        # restaurante real não muda
+        Restaurante.trazer_demonstracao(*campus)                                  # de novo: continuam no lugar
+        self.assertTrue(all(55 <= r.distancia_metros(*campus) <= 305 for r in Restaurante.objects.filter(demonstracao=True)))
+        self.client.force_login(conta())                                         # só a equipe
+        self.client.post(url, {"lat": 0, "lon": 0})
+        self.assertTrue(all(r.distancia_metros(*campus) <= 305 for r in Restaurante.objects.filter(demonstracao=True)))
+
     def test_so_equipe_e_so_por_post(self):
         self.client.force_login(self.equipe)
         self.assertEqual(self.client.get(self.url).status_code, 405)
@@ -538,6 +562,20 @@ class ImportarOsmTest(TestCase):
         r = Restaurante.objects.get(osm_id=2)
         self.assertEqual(r.endereco, "Rua corrigida pela equipe, 5")
         self.assertEqual(Restaurante.objects.count(), 2)
+
+    def test_sem_endereco_no_mapa_usa_a_rua_guardada(self):
+        # Os dois Subways da Liberdade vieram sem endereço e ficavam iguais na lista
+        import json
+        self.importar("--so-novos")
+        self.assertEqual(Restaurante.objects.get(osm_id=2).endereco, "")
+        with open(self.arquivo, encoding="utf-8") as f:
+            dados = json.load(f)
+        dados["ruas"] = {"way/2": "Rua Tamandaré", "node/1": "Rua Errada"}
+        with open(self.arquivo, "w", encoding="utf-8") as f:
+            json.dump(dados, f)
+        self.importar("--so-novos")  # como na publicação: completa o vazio...
+        self.assertEqual(Restaurante.objects.get(osm_id=2).endereco, "Rua Tamandaré")
+        self.assertEqual(Restaurante.objects.get(osm_id=1).endereco, "Rua Taguá, 10")  # ...e não troca o que existe
 
 
 class SenhasTest(TestCase):

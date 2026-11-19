@@ -974,5 +974,28 @@
    "nome": "Break externo da Atento",
    "motivo": "área de descanso de funcionários de uma empresa, não é restaurante aberto ao público"
   }
- ]
+ ],
+ "ruas": {
+  "node/2961589539": "Rua Thomáz Gonzaga",
+  "node/4428077221": "Rua Pandiá Calógeras",
+  "node/4453413625": "Rua Barão de Iguape",
+  "node/4884207321": "Avenida da Liberdade",
+  "node/5000612822": "Rua da Glória",
+  "node/5016836028": "Rua Galvão Bueno",
+  "node/5016836126": "Rua Galvão Bueno",
+  "node/5016836224": "Rua Fagundes",
+  "node/5288478793": "Rua Tamandaré",
+  "node/5371381151": "Avenida da Liberdade",
+  "node/6463734785": "Rua Doutor Américo de Campos",
+  "node/6693647942": "Rua Galvão Bueno",
+  "node/11782218911": "Rua Barão de Iguape",
+  "node/11782245396": "Rua Barão de Iguape",
+  "node/11782248449": "Rua Barão de Iguape",
+  "node/12207957903": "Rua Doutor Américo de Campos",
+  "node/12250569803": "Rua Galvão Bueno",
+  "node/12989988983": "Avenida da Liberdade",
+  "node/13278114003": "Avenida da Liberdade",
+  "node/13471408610": "Rua Doutor Siqueira Campos",
+  "node/14050067335": "Rua São Joaquim"
+ }
 }
